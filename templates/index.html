@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Recognition System</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            background: linear-gradient(to right, #4facfe 0%, #00f2fe 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        p {
+            color: #ccc;
+            margin-bottom: 30px;
+        }
+        .upload-box {
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            padding: 30px;
+            border-radius: 15px;
+            transition: border-color 0.3s ease;
+            cursor: pointer;
+        }
+        .upload-box:hover {
+            border-color: #4facfe;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .btn {
+            background: linear-gradient(to right, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 20px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(79, 172, 254, 0.4);
+        }
+        .instructions {
+            text-align: left;
+            margin-top: 30px;
+            font-size: 0.9rem;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Face Detect</h1>
+        <p>Upload an image to recognize faces against the known database.</p>
+        
+        <form action="/recognize" method="post" enctype="multipart/form-data">
+            <label for="file-upload" class="upload-box">
+                <div id="file-label">Click to select an image</div>
+                <input id="file-upload" type="file" name="file" onchange="updateLabel(this)">
+            </label>
+            <button type="submit" class="btn">Start Recognition</button>
+        </form>
+
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            {% for message in messages %}
+              <div style="background: rgba(0,255,0,0.2); padding: 10px; border-radius: 10px; margin-top: 10px;">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: center;">
+            <a href="/video" class="btn" style="background: linear-gradient(to right, #f83600 0%, #f9d423 100%);">Live Stream</a>
+            <a href="/register" class="btn" style="background: linear-gradient(to right, #6a11cb 0%, #2575fc 100%);">Register Face</a>
+        </div>
+
+        <div class="instructions">
+            <strong>How it works:</strong>
+            <ol>
+                <li>Add photos of people to the <code>known_faces</code> folder named by their names (e.g., <code>john_doe.jpg</code>).</li>
+                <li>Upload an image here.</li>
+                <li>The system will detect and identify the faces.</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        function updateLabel(input) {
+            const fileName = input.files[0].name;
+            document.getElementById('file-label').textContent = fileName;
+        }
+    </script>
+</body>
+</html>

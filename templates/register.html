@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register New Face</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+        }
+        h1 {
+            background: linear-gradient(to right, #4facfe 0%, #00f2fe 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #ccc;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.2);
+            color: white;
+            box-sizing: border-box;
+            margin-bottom: 20px;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+        .tab-btn {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .tab-btn.active {
+            background: #4facfe;
+        }
+        .tab-content {
+            display: none;
+            margin-bottom: 20px;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .video-preview {
+            width: 100%;
+            border-radius: 15px;
+            background: black;
+            margin-bottom: 10px;
+            transform: scaleX(-1); /* Mirror effect */
+        }
+        .upload-box {
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+        }
+        .upload-box:hover {
+            border-color: #4facfe;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .btn {
+            background: linear-gradient(to right, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s;
+            margin-top: 10px;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        .capture-btn {
+            background: linear-gradient(to right, #f83600 0%, #f9d423 100%);
+        }
+        #captured-image {
+            width: 100%;
+            border-radius: 15px;
+            display: none;
+            margin-bottom: 10px;
+        }
+        .back-link {
+            display: block;
+            margin-top: 20px;
+            color: #888;
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+        .back-link:hover {
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Register Face</h1>
+        
+        <form id="register-form" action="/register" method="post" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="name">Person's Name</label>
+                <input type="text" id="name" name="name" placeholder="E.g. John Doe" required>
+            </div>
+
+            <div class="tabs">
+                <button type="button" class="tab-btn active" onclick="switchTab('camera')">Camera Capture</button>
+                <button type="button" class="tab-btn" onclick="switchTab('upload')">File Upload</button>
+            </div>
+
+            <div id="camera-tab" class="tab-content active">
+                <video id="video" class="video-preview" autoplay playsinline></video>
+                <img id="captured-image" alt="Captured Result">
+                <button type="button" id="capture" class="btn capture-btn">Take Photo</button>
+                <button type="button" id="retake" class="btn" style="display:none;">Retake</button>
+            </div>
+
+            <div id="upload-tab" class="tab-content">
+                <label for="file-upload" class="upload-box">
+                    <div id="file-label">Click to select photo</div>
+                    <input id="file-upload" type="file" name="file" onchange="updateLabel(this)">
+                </label>
+            </div>
+
+            <input type="hidden" name="image_data" id="image_data">
+            <button type="submit" class="btn">Confirm Registration</button>
+        </form>
+
+        <a href="/" class="back-link">Cancel and return</a>
+    </div>
+
+    <canvas id="canvas" style="display:none;"></canvas>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const captureBtn = document.getElementById('capture');
+        const retakeBtn = document.getElementById('retake');
+        const capturedImg = document.getElementById('captured-image');
+        const imageDataInput = document.getElementById('image_data');
+        const fileInput = document.getElementById('file-upload');
+        let stream = null;
+
+        async function initCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+                video.srcObject = stream;
+            } catch (err) {
+                console.error("Error accessing camera:", err);
+                alert("Could not access camera. Please use file upload instead.");
+            }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            if (tab === 'camera') {
+                document.querySelector('[onclick="switchTab(\'camera\')"]').classList.add('active');
+                document.getElementById('camera-tab').classList.add('active');
+                fileInput.value = '';
+                document.getElementById('file-label').textContent = 'Click to select photo';
+                if (!stream) initCamera();
+            } else {
+                document.querySelector('[onclick="switchTab(\'upload\')"]').classList.add('active');
+                document.getElementById('upload-tab').classList.add('active');
+                imageDataInput.value = '';
+                capturedImg.style.display = 'none';
+                video.style.display = 'block';
+                captureBtn.style.display = 'block';
+                retakeBtn.style.display = 'none';
+            }
+        }
+
+        captureBtn.addEventListener('click', () => {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const context = canvas.getContext('2d');
+            
+            // Mirror flip for the saved image to match preview if desired, 
+            // but for face recognition, standard is better. 
+            // We'll keep it standard (unflipped) for detection.
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            const dataUrl = canvas.toDataURL('image/jpeg');
+            imageDataInput.value = dataUrl;
+            
+            capturedImg.src = dataUrl;
+            capturedImg.style.display = 'block';
+            video.style.display = 'none';
+            captureBtn.style.display = 'none';
+            retakeBtn.style.display = 'block';
+        });
+
+        retakeBtn.addEventListener('click', () => {
+            imageDataInput.value = '';
+            capturedImg.style.display = 'none';
+            video.style.display = 'block';
+            captureBtn.style.display = 'block';
+            retakeBtn.style.display = 'none';
+        });
+
+        function updateLabel(input) {
+            const fileName = input.files[0].name;
+            document.getElementById('file-label').textContent = fileName;
+            imageDataInput.value = ''; // Clear captured data if file is picked
+        }
+
+        // Auto init camera on load
+        initCamera();
+
+        // Clean up stream on exit
+        window.addEventListener('beforeunload', () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+        });
+    </script>
+</body>
+</html>
